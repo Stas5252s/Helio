@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Helio · Atmospheric Observatory</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Crimson+Pro:ital,wght@0,300;1,300;1,400&family=Share+Tech+Mono&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+</head>
+
+<body>
+    <div id="cur"></div>
+    <canvas id="sky-canvas"></canvas>
+    <canvas id="particle-canvas"></canvas>
+    <div id="grain"></div>
+    <div id="scan"></div>
+    <div id="vign"></div>
+    <div id="hud-grid"></div>
+
+    <div id="app">
+        <div id="topbar">
+            <div style="display:flex;align-items:center">
+                <div id="logo">Helio</div>
+                <div class="live-dot"></div>
+                <div id="sys-status">ATMOSPHERIC OBSERVATORY · LIVE</div>
+            </div>
+            <div id="topbar-r">
+                <div class="tstat">LAT <span id="t-lat">--</span></div>
+                <div class="tstat">LON <span id="t-lon">--</span></div>
+                <div class="tstat">ALT <span id="t-alt">-- m</span></div>
+                <div id="loc-display">📡 LOCATING…</div>
+            </div>
+        </div>
+
+        <!-- LEFT PANEL -->
+        <div id="left">
+            <div class="sec">
+                <div class="sec-h">Solar</div>
+                <div class="row"><span class="key">Sunrise</span><span class="val acc" id="l-sr">--:--</span></div>
+                <div class="row"><span class="key">Solar Noon</span><span class="val acc" id="l-noon">--:--</span></div>
+                <div class="row"><span class="key">Sunset</span><span class="val acc" id="l-ss">--:--</span></div>
+                <div class="row"><span class="key">Day Length</span><span class="val" id="l-dlen">--</span></div>
+                <div class="row"><span class="key">Brightness</span><span class="val" id="l-bri"
+                        style="color:var(--acc4)">--%</span></div>
+                <div class="pbar">
+                    <div class="pbar-fill" id="bri-fill"
+                        style="width:0%;background:linear-gradient(to right,#1a00ff,#00e5ff,#ffcc00,#ff6b35)"></div>
+                </div>
+            </div>
+
+            <div class="sec">
+                <div class="sec-h">UV Index</div>
+                <div class="row"><span class="key">Current</span><span class="val lg acc" id="l-uv">--</span></div>
+                <div class="uv-bar" id="uv-segs">
+                    <div class="uv-seg" style="background:#4fc3f7"></div>
+                    <div class="uv-seg" style="background:#4fc3f7"></div>
+                    <div class="uv-seg" style="background:#81c784"></div>
+                    <div class="uv-seg" style="background:#fff176"></div>
+                    <div class="uv-seg" style="background:#ffb74d"></div>
+                    <div class="uv-seg" style="background:#ff8a65"></div>
+                    <div class="uv-seg" style="background:#e57373"></div>
+                    <div class="uv-seg" style="background:#ce93d8"></div>
+                    <div class="uv-seg" style="background:#ba68c8"></div>
+                    <div class="uv-seg" style="background:#7e57c2"></div>
+                    <div class="uv-seg" style="background:#4a148c"></div>
+                </div>
+                <div class="row"><span class="key">Risk</span><span class="val" id="l-uvrisk"
+                        style="font-size:.68rem;color:var(--acc4)">--</span></div>
+            </div>
+
+            <div class="sec">
+                <div class="sec-h">Atmosphere</div>
+                <div class="row"><span class="key">Pressure</span><span class="val" id="l-press">--<span
+                            class="unit">hPa</span></span></div>
+                <div class="row"><span class="key">Humidity</span><span class="val" id="l-hum">--%</span></div>
+                <div class="pbar">
+                    <div class="pbar-fill" id="hum-fill"
+                        style="width:0%;background:linear-gradient(to right,#ff6b35,#00e5ff)"></div>
+                </div>
+                <div class="row"><span class="key">Visibility</span><span class="val" id="l-vis">--<span
+                            class="unit">km</span></span></div>
+                <div class="row"><span class="key">Dew Point</span><span class="val" id="l-dew">--°</span></div>
+            </div>
+
+            <div class="sec">
+                <div class="sec-h">Precipitation</div>
+                <div class="row"><span class="key">Rain Today</span><span class="val acc" id="l-rain">--<span
+                            class="unit">mm</span></span></div>
+                <div class="row"><span class="key">Probability</span><span class="val" id="l-rainp">--%</span></div>
+                <div class="pbar">
+                    <div class="pbar-fill" id="rain-fill"
+                        style="width:0%;background:linear-gradient(to right,#1a1aff,#00e5ff)"></div>
+                </div>
+                <div class="row"><span class="key">Cloud Cover</span><span class="val" id="l-cloud">--%</span></div>
+                <div class="cloud-cover">
+                    <div class="cl-layer" id="cl1"
+                        style="background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0,rgba(255,255,255,.16) 35px,rgba(255,255,255,.04) 70px,rgba(255,255,255,.1) 130px)">
+                    </div>
+                    <div class="cl-layer cl-layer-2"
+                        style="background:repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0,rgba(255,255,255,.09) 55px,rgba(255,255,255,.05) 90px,rgba(255,255,255,.07) 160px)">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CENTER -->
+        <div id="center">
+            <div id="orb-wrap">
+                <!-- Outer ring -->
+                <svg id="os1" viewBox="0 0 370 370" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="rg1" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#00e5ff" stop-opacity=".9" />
+                            <stop offset="40%" stop-color="#ff6b35" stop-opacity=".5" />
+                            <stop offset="100%" stop-color="#00e5ff" stop-opacity=".1" />
+                        </linearGradient>
+                        <filter id="gf">
+                            <feGaussianBlur stdDeviation="4" />
+                        </filter>
+                        <filter id="gf2">
+                            <feGaussianBlur stdDeviation="2" />
+                        </filter>
+                    </defs>
+                    <circle cx="185" cy="185" r="174" stroke="rgba(0,229,255,.06)" stroke-width="1" fill="none"
+                        stroke-dasharray="4 9" />
+                    <circle cx="185" cy="185" r="166" stroke="url(#rg1)" stroke-width="1.5" fill="none" />
+                    <g id="outer-ticks"></g>
+                    <circle id="dp" cx="185" cy="185" r="166" stroke="rgba(255,204,0,.65)" stroke-width="3.5"
+                        fill="none" stroke-dasharray="1043" stroke-dashoffset="1043" stroke-linecap="round" />
+                    <circle id="dpg" cx="185" cy="185" r="166" stroke="rgba(255,204,0,.18)" stroke-width="10"
+                        fill="none" stroke-dasharray="1043" stroke-dashoffset="1043" filter="url(#gf)" />
+                    <circle id="orb-o" cx="185" cy="19" r="9" fill="#ffcc00" />
+                    <circle id="orb-og" cx="185" cy="19" r="22" fill="rgba(255,204,0,.22)" filter="url(#gf)" />
+                </svg>
+                <!-- Inner ring -->
+                <svg id="os2" viewBox="0 0 370 370" xmlns="http://www.w3.org/2000/svg"
+                    style="position:absolute;inset:0;width:100%;height:100%">
+                    <defs>
+                        <linearGradient id="rg2" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#7fff7f" stop-opacity=".7" />
+                            <stop offset="100%" stop-color="#7fff7f" stop-opacity=".04" />
+                        </linearGradient>
+                    </defs>
+                    <circle cx="185" cy="185" r="136" stroke="rgba(127,255,127,.05)" stroke-width="1" fill="none"
+                        stroke-dasharray="2 6" />
+                    <circle cx="185" cy="185" r="136" stroke="url(#rg2)" stroke-width=".9" fill="none" />
+                    <g id="inner-ticks"></g>
+                </svg>
+
+                <div id="clk-center">
+                    <div id="wx-icon-big">🌡️</div>
+                    <div id="clock" data-t="00:00:00">00:00:00</div>
+                    <div id="secs-row">///</div>
+                    <div id="date-center">—</div>
+                    <div style="display:flex;align-items:baseline;gap:.3rem;margin-top:.1rem">
+                        <div id="temp-big">--°</div>
+                        <div
+                            style="font-family:'Crimson Pro',serif;font-style:italic;font-size:.85rem;color:rgba(255,255,255,.25)">
+                            C</div>
+                    </div>
+                    <div id="feels-line">Feels like --° · --</div>
+                </div>
+            </div>
+
+            <div id="mini-row">
+                <div class="ms">
+                    <div class="mv" id="ms-wind">--</div>
+                    <div class="ml">km/h</div>
+                </div>
+                <div class="ms">
+                    <div class="mv" id="ms-hum">--</div>
+                    <div class="ml">% Hum</div>
+                </div>
+                <div class="ms">
+                    <div class="mv" id="ms-uv">--</div>
+                    <div class="ml">UV Idx</div>
+                </div>
+                <div class="ms">
+                    <div class="mv" id="ms-press">--</div>
+                    <div class="ml">hPa</div>
+                </div>
+                <div class="ms">
+                    <div class="mv" id="ms-cloud">--</div>
+                    <div class="ml">% Cloud</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL -->
+        <div id="right">
+            <div class="sec">
+                <div class="sec-h">Wind</div>
+                <div class="compass-wrap">
+                    <svg id="compass-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="50" cy="50" r="46" stroke="rgba(0,229,255,.14)" stroke-width="1"
+                            fill="rgba(0,8,18,.6)" />
+                        <circle cx="50" cy="50" r="38" stroke="rgba(0,229,255,.07)" stroke-width="1" fill="none"
+                            stroke-dasharray="2 5" />
+                        <text x="50" y="9" text-anchor="middle" font-family="Share Tech Mono" font-size="7"
+                            fill="rgba(0,229,255,.7)">N</text>
+                        <text x="91" y="53" text-anchor="middle" font-family="Share Tech Mono" font-size="7"
+                            fill="rgba(255,255,255,.28)">E</text>
+                        <text x="50" y="95" text-anchor="middle" font-family="Share Tech Mono" font-size="7"
+                            fill="rgba(255,255,255,.28)">S</text>
+                        <text x="9" y="53" text-anchor="middle" font-family="Share Tech Mono" font-size="7"
+                            fill="rgba(255,255,255,.28)">W</text>
+                        <g stroke="rgba(0,229,255,.18)" stroke-width="1">
+                            <line x1="50" y1="5" x2="50" y2="13" />
+                            <line x1="50" y1="87" x2="50" y2="95" />
+                            <line x1="5" y1="50" x2="13" y2="50" />
+                            <line x1="87" y1="50" x2="95" y2="50" />
+                        </g>
+                        <circle cx="50" cy="50" r="30" stroke="rgba(0,229,255,.05)" stroke-width="8" fill="none" />
+                        <circle id="ws-arc" cx="50" cy="50" r="30" stroke="rgba(0,229,255,.45)" stroke-width="8"
+                            fill="none" stroke-dasharray="188" stroke-dashoffset="188" transform="rotate(-90,50,50)"
+                            stroke-linecap="round" />
+                        <g id="wind-needle" transform="rotate(0,50,50)">
+                            <polygon points="50,16 46.5,50 50,44 53.5,50" fill="rgba(0,229,255,.92)" />
+                            <polygon points="50,84 46.5,50 50,56 53.5,50" fill="rgba(255,107,53,.55)" />
+                        </g>
+                        <circle cx="50" cy="50" r="2.5" fill="var(--acc)" />
+                    </svg>
+                </div>
+                <div class="row"><span class="key">Speed</span><span class="val acc" id="r-wind">--<span
+                            class="unit">km/h</span></span></div>
+                <div class="row"><span class="key">Direction</span><span class="val" id="r-wdir">--</span></div>
+                <div class="row"><span class="key">Gusts</span><span class="val" id="r-gust">--<span
+                            class="unit">km/h</span></span></div>
+            </div>
+
+            <div class="sec">
+                <div class="sec-h">Temperature</div>
+                <div class="row"><span class="key">Current</span><span class="val lg" id="r-temp">--°</span></div>
+                <div class="row"><span class="key">Feels Like</span><span class="val" id="r-feels">--°</span></div>
+                <div class="row"><span class="key">Today High</span><span class="val" style="color:#ff6b35"
+                        id="r-high">--°</span></div>
+                <div class="row"><span class="key">Today Low</span><span class="val" style="color:#00e5ff"
+                        id="r-low">--°</span></div>
+                <div style="position:relative;margin:.3rem 0 .1rem">
+                    <div class="pbar" style="height:3px">
+                        <div class="pbar-fill" id="temp-fill"
+                            style="width:50%;background:linear-gradient(to right,#00e5ff,#7fff7f,#ffcc00,#ff6b35)">
+                        </div>
+                    </div>
+                    <div id="temp-dot"
+                        style="position:absolute;top:-3.5px;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 8px var(--acc);transition:left 2s;left:50%;transform:translateX(-50%)">
+                    </div>
+                </div>
+                <div class="row" style="font-size:.44rem"><span style="color:rgba(0,229,255,.4)">−20°</span><span
+                        style="color:rgba(255,107,53,.4)">+40°</span></div>
+            </div>
+
+            <div class="sec">
+                <div class="sec-h">4-Day Forecast</div>
+                <div class="fc-grid" id="forecast"></div>
+            </div>
+
+            <div class="sec">
+                <div class="sec-h">Conditions</div>
+                <div class="row"><span class="key">Condition</span><span class="val" id="r-cond"
+                        style="font-size:.6rem;color:var(--acc4)">--</span></div>
+                <div class="row"><span class="key">Is Daylight</span><span class="val" id="r-day"
+                        style="font-size:.68rem">--</span></div>
+                <div class="row"><span class="key">Wind Chill</span><span class="val" id="r-chill">--°</span></div>
+                <div class="row"><span class="key">Heat Index</span><span class="val" id="r-heat">--°</span></div>
+            </div>
+        </div>
+
+        <!-- BOTTOM BAR -->
+        <div id="botbar">
+            <div class="bitem">▲ <span class="bv" id="b-sr">--:--</span></div>
+            <div class="bitem">● <span class="bv" id="b-noon">--:--</span></div>
+            <div class="bitem">▽ <span class="bv" id="b-ss">--:--</span></div>
+            <div id="phase-prog">
+                <div id="phase-prog-fill" style="width:0%"></div>
+            </div>
+            <div id="phase-lbl">--</div>
+            <div class="bitem">TEMP <span class="bv" id="b-temp">--°</span></div>
+            <div class="bitem">WIND <span class="bv" id="b-wind">--</span></div>
+            <div class="bitem">HUM <span class="bv" id="b-hum">--%</span></div>
+            <div class="bitem">UV <span class="bv" id="b-uv">--</span></div>
+        </div>
+
+        <!-- MOBILE EXTRAS -->
+        <div id="mob-bar">
+            <div class="mchip">
+                <div class="mv" id="mb-sr">--:--</div>
+                <div class="ml">Sunrise</div>
+            </div>
+            <div class="mchip">
+                <div class="mv" id="mb-ss">--:--</div>
+                <div class="ml">Sunset</div>
+            </div>
+            <div class="mchip">
+                <div class="mv" id="mb-wind">--</div>
+                <div class="ml">km/h</div>
+            </div>
+            <div class="mchip">
+                <div class="mv" id="mb-hum">--</div>
+                <div class="ml">% Hum</div>
+            </div>
+            <div class="mchip">
+                <div class="mv" id="mb-uv">--</div>
+                <div class="ml">UV</div>
+            </div>
+            <div class="mchip">
+                <div class="mv" id="mb-press">--</div>
+                <div class="ml">hPa</div>
+            </div>
+            <div class="mchip">
+                <div class="mv" id="mb-rain">--</div>
+                <div class="ml">mm Rain</div>
+            </div>
+            <div class="mchip">
+                <div class="mv" id="mb-cloud">--</div>
+                <div class="ml">% Cloud</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast"></div>
+
+</body>
+
+</html>
